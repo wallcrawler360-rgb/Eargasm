@@ -4,6 +4,7 @@ import android.Manifest;
 import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.database.Cursor;
@@ -39,8 +40,6 @@ import androidx.media3.common.Player;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
-import com.eargasm.CoverAccentExtractor;
-import com.eargasm.ThemePrefs;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
@@ -52,6 +51,12 @@ import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
 
+    private static final String PREFS_NAME = "eargasm_theme";
+    private static final String KEY_WALLPAPER = "wallpaper_path";
+    private static final String KEY_SCRIM = "scrim_alpha";
+    private static final String KEY_ACCENT = "accent_color";
+    private static final String KEY_MATCH_COVER = "match_cover";
+
     private ExoPlayer player;
     private RecyclerView trackList;
     private TextView trackCountText, dockTitle, dockArtist, tabSongs;
@@ -61,7 +66,7 @@ public class MainActivity extends AppCompatActivity {
     private ImageView wallpaperView, dockCover;
     private View scrimView, miniDock;
 
-    private ThemePrefs themePrefs;
+    private SharedPreferences prefs;
     private ActivityResultLauncher<String> wallpaperPicker;
     private ActivityResultLauncher<String> audioPermissionLauncher;
     private Bitmap lastLoadedCover;
@@ -105,7 +110,7 @@ public class MainActivity extends AppCompatActivity {
 
         setContentView(R.layout.activity_main);
 
-        themePrefs = new ThemePrefs(this);
+        prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
         wallpaperView = findViewById(R.id.wallpaperView);
         scrimView = findViewById(R.id.scrimView);
         miniDock = findViewById(R.id.miniDock);
@@ -128,7 +133,7 @@ public class MainActivity extends AppCompatActivity {
                     if (uri == null) return;
                     String savedPath = copyWallpaperToInternal(uri);
                     if (savedPath != null) {
-                        themePrefs.setWallpaperPath(savedPath);
+                        prefs.edit().putString(KEY_WALLPAPER, savedPath).apply();
                         applyThemeAppearance(lastLoadedCover);
                     }
                 });
@@ -298,15 +303,12 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showTrackOptions(TrackItem item) {
-        String[] opts = {"Play next", "Share audio", "Track info"};
+        String[] opts = {"Play now", "Share audio", "Track info"};
         new AlertDialog.Builder(this)
                 .setTitle(item.title)
                 .setItems(opts, (d, which) -> {
                     if (which == 0) {
-                        int idx = allTracks.indexOf(item);
-                        if (idx >= 0) {
-                            player.moveMediaItem(idx, Math.min(allTracks.size() - 1, player.getCurrentMediaItemIndex() + 1));
-                        }
+                        playTrack(item);
                     } else if (which == 1) {
                         Intent share = new Intent(Intent.ACTION_SEND);
                         share.setType("audio/*");
@@ -367,10 +369,16 @@ public class MainActivity extends AppCompatActivity {
             @Override public void onStopTrackingTouch(SeekBar s) { npScrubbing = false; }
         });
 
-        nowPlayingDialog = new AlertDialog.Builder(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+        nowPlayingDialog = new AlertDialog.Builder(this)
                 .setView(view)
                 .create();
         nowPlayingDialog.show();
+        if (nowPlayingDialog.getWindow() != null) {
+            nowPlayingDialog.getWindow().setLayout(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT
+            );
+        }
     }
 
     private void updateNowPlaying(TrackItem item) {
@@ -411,21 +419,42 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private int extractAccentFromCover(Bitmap cover, int fallback) {
+        if (cover == null) return fallback;
+        Bitmap scaled = Bitmap.createScaledBitmap(cover, 16, 16, true);
+        long rSum = 0, gSum = 0, bSum = 0;
+        int count = 0;
+        float[] hsv = new float[3];
+        for (int y = 0; y < scaled.getHeight(); y++) {
+            for (int x = 0; x < scaled.getWidth(); x++) {
+                int c = scaled.getPixel(x, y);
+                Color.colorToHSV(c, hsv);
+                if (hsv[1] > 0.25f && hsv[2] > 0.20f) {
+                    rSum += Color.red(c);
+                    gSum += Color.green(c);
+                    bSum += Color.blue(c);
+                    count++;
+                }
+            }
+        }
+        if (count == 0) return fallback;
+        return Color.rgb((int) (rSum / count), (int) (gSum / count), (int) (bSum / count));
+    }
+
     private void applyThemeAppearance(Bitmap currentCover) {
-        String wp = themePrefs.getWallpaperPath();
+        String wp = prefs.getString(KEY_WALLPAPER, null);
         if (wp != null && new File(wp).exists()) {
             wallpaperView.setImageBitmap(BitmapFactory.decodeFile(wp));
         } else {
             wallpaperView.setImageDrawable(null);
         }
-        scrimView.setAlpha(themePrefs.getScrimAlpha());
 
-        if (themePrefs.isMatchCover() && currentCover != null) {
-            activeAccent = CoverAccentExtractor.extractMoodyAccent(
-                    currentCover, themePrefs.getAccentColor());
-        } else {
-            activeAccent = themePrefs.getAccentColor();
-        }
+        float scrim = prefs.getFloat(KEY_SCRIM, 0.62f);
+        scrimView.setAlpha(scrim);
+
+        int savedAccent = prefs.getInt(KEY_ACCENT, Color.parseColor("#E50914"));
+        boolean matchCover = prefs.getBoolean(KEY_MATCH_COVER, false);
+        activeAccent = matchCover ? extractAccentFromCover(currentCover, savedAccent) : savedAccent;
 
         GradientDrawable pill = new GradientDrawable();
         pill.setColor(activeAccent);
@@ -454,11 +483,12 @@ public class MainActivity extends AppCompatActivity {
 
         SeekBar scrimBar = new SeekBar(this);
         scrimBar.setMax(95);
-        scrimBar.setProgress((int) (themePrefs.getScrimAlpha() * 100));
+        scrimBar.setProgress((int) (prefs.getFloat(KEY_SCRIM, 0.62f) * 100));
         scrimBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
-                themePrefs.setScrimAlpha(Math.max(0.15f, p / 100f));
-                scrimView.setAlpha(themePrefs.getScrimAlpha());
+                float val = Math.max(0.15f, p / 100f);
+                prefs.edit().putFloat(KEY_SCRIM, val).apply();
+                scrimView.setAlpha(val);
             }
             @Override public void onStartTrackingTouch(SeekBar s) {}
             @Override public void onStopTrackingTouch(SeekBar s) {}
@@ -467,9 +497,9 @@ public class MainActivity extends AppCompatActivity {
 
         CheckBox matchCover = new CheckBox(this);
         matchCover.setText("Match accent to song cover");
-        matchCover.setChecked(themePrefs.isMatchCover());
+        matchCover.setChecked(prefs.getBoolean(KEY_MATCH_COVER, false));
         matchCover.setOnCheckedChangeListener((b, checked) -> {
-            themePrefs.setMatchCover(checked);
+            prefs.edit().putBoolean(KEY_MATCH_COVER, checked).apply();
             applyThemeAppearance(lastLoadedCover);
         });
         box.addView(matchCover);
@@ -484,9 +514,8 @@ public class MainActivity extends AppCompatActivity {
             sw.setText(names[i].substring(0, 1));
             sw.setBackgroundTintList(ColorStateList.valueOf(c));
             sw.setOnClickListener(v -> {
-                themePrefs.setMatchCover(false);
+                prefs.edit().putBoolean(KEY_MATCH_COVER, false).putInt(KEY_ACCENT, c).apply();
                 matchCover.setChecked(false);
-                themePrefs.setAccentColor(c);
                 applyThemeAppearance(lastLoadedCover);
             });
             swatches.addView(sw);
@@ -497,7 +526,7 @@ public class MainActivity extends AppCompatActivity {
                 .setTitle("Appearance")
                 .setView(box)
                 .setNeutralButton("Reset", (d, w) -> {
-                    themePrefs.reset();
+                    prefs.edit().clear().apply();
                     applyThemeAppearance(lastLoadedCover);
                 })
                 .setPositiveButton("Done", null)
