@@ -10,6 +10,7 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.MediaStore;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
@@ -164,9 +165,7 @@ public class MainActivity extends AppCompatActivity {
     private void loadTracks() {
         allTracks.clear();
         ContentResolver resolver = getContentResolver();
-        Uri collection = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-                ? MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
-                : MediaStore.Audio.Media.EXTERNAL_CONTENT_URI;
+        Uri collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI;
 
         String[] projection = {
                 MediaStore.Audio.Media._ID,
@@ -176,8 +175,7 @@ public class MainActivity extends AppCompatActivity {
         };
 
         try (Cursor c = resolver.query(
-                collection, projection, MediaStore.Audio.Media.IS_MUSIC + " != 0",
-                null, MediaStore.Audio.Media.DATE_ADDED + " DESC")) {
+                collection, projection, null, null, MediaStore.Audio.Media.DATE_ADDED + " DESC")) {
             if (c != null) {
                 int idCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media._ID);
                 int titleCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE);
@@ -222,7 +220,12 @@ public class MainActivity extends AppCompatActivity {
             }
         }
         if (sortByTitle) {
-            Collections.sort(visibleTracks, Comparator.comparing(t -> t.title.toLowerCase(Locale.ROOT)));
+            Collections.sort(visibleTracks, new Comparator<TrackItem>() {
+                @Override
+                public int compare(TrackItem a, TrackItem b) {
+                    return a.title.toLowerCase(Locale.ROOT).compareTo(b.title.toLowerCase(Locale.ROOT));
+                }
+            });
         }
         trackCountText.setText(visibleTracks.size() + " tracks");
         adapter.notifyDataSetChanged();
