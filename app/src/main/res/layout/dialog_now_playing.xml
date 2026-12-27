@@ -1,139 +1,179 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:background="#191618"
-    android:padding="22dp"
-    android:gravity="center_horizontal">
+    android:background="#0A0808">
 
-    <androidx.cardview.widget.CardView
+    <ImageView
+        android:id="@+id/wallpaperView"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        app:cardCornerRadius="22dp"
-        app:cardElevation="0dp"
-        app:cardBackgroundColor="#26FFFFFF">
+        android:layout_height="match_parent"
+        android:scaleType="centerCrop"
+        android:contentDescription="@null" />
 
-        <ImageView
-            android:id="@+id/npCover"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:scaleType="centerCrop"
-            android:contentDescription="@null" />
-    </androidx.cardview.widget.CardView>
+    <View
+        android:id="@+id/scrimView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#0A0808"
+        android:alpha="0.62" />
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:layout_marginTop="22dp">
+        android:layout_height="match_parent"
+        android:orientation="vertical">
 
         <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="14dp"
+            android:paddingTop="14dp"
+            android:paddingBottom="8dp">
 
             <TextView
-                android:id="@+id/npTitle"
-                android:layout_width="match_parent"
+                android:id="@+id/tabSongs"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:maxLines="1"
-                android:ellipsize="end"
+                android:text="Songs"
                 android:textColor="#FFFFFF"
-                android:textSize="22sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/npArtist"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:maxLines="1"
-                android:ellipsize="end"
-                android:textColor="#B8FFFFFF"
                 android:textSize="14sp"
-                android:layout_marginTop="4dp" />
+                android:textStyle="bold"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="6dp"
+                android:background="#E50914" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <ImageButton
+                android:id="@+id/searchToggleButton"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@android:drawable/ic_menu_search"
+                app:tint="#FFFFFF"
+                android:contentDescription="Search" />
+
+            <ImageButton
+                android:id="@+id/sortIconButton"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@android:drawable/ic_menu_sort_alphabetically"
+                app:tint="#FFFFFF"
+                android:contentDescription="Sort" />
+
+            <ImageButton
+                android:id="@+id/themeButton"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@android:drawable/ic_menu_preferences"
+                app:tint="#FFFFFF"
+                android:contentDescription="Theme" />
         </LinearLayout>
 
-        <ImageButton
-            android:id="@+id/npMoreButton"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@android:drawable/ic_menu_more"
-            app:tint="#FFFFFF"
-            android:contentDescription="More" />
-    </LinearLayout>
-
-    <SeekBar
-        android:id="@+id/npSeekBar"
-        android:layout_width="match_parent"
-        android:layout_height="28dp"
-        android:layout_marginTop="16dp"
-        android:thumbTint="#FFFFFF"
-        android:progressTint="#E50914"
-        android:progressBackgroundTint="#33FFFFFF" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal">
+        <EditText
+            android:id="@+id/searchInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="14dp"
+            android:layout_marginBottom="8dp"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="8dp"
+            android:hint="Search songs or artists"
+            android:textColor="#FFFFFF"
+            android:textColorHint="#99FFFFFF"
+            android:background="#26FFFFFF"
+            android:visibility="gone"
+            android:inputType="text"
+            android:singleLine="true" />
 
         <TextView
-            android:id="@+id/npElapsed"
-            android:layout_width="0dp"
+            android:id="@+id/trackCountText"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:paddingHorizontal="14dp"
+            android:paddingBottom="6dp"
+            android:text="0 tracks"
+            android:textColor="#B8FFFFFF"
+            android:textSize="12sp" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/trackList"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
             android:layout_weight="1"
-            android:text="0:00"
-            android:textColor="#B8FFFFFF"
-            android:textSize="12sp" />
+            android:clipToPadding="false"
+            android:paddingBottom="12dp" />
 
-        <TextView
-            android:id="@+id/npDuration"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:id="@+id/miniDock"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="0:00"
-            android:textColor="#B8FFFFFF"
-            android:textSize="12sp" />
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:padding="10dp"
+            android:background="#CC161315">
+
+            <ImageView
+                android:id="@+id/dockCover"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
+                android:scaleType="centerCrop"
+                android:background="#26FFFFFF"
+                android:contentDescription="@null" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="10dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/dockTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:text="Nothing playing"
+                    android:textColor="#FFFFFF"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/dockArtist"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:textColor="#B8FFFFFF"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/shuffleButton"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@android:drawable/ic_menu_rotate"
+                app:tint="#FFFFFF"
+                android:contentDescription="Shuffle" />
+
+            <ImageButton
+                android:id="@+id/playPauseButton"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@android:drawable/ic_media_play"
+                app:tint="#FFFFFF"
+                android:contentDescription="Play or Pause" />
+        </LinearLayout>
     </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center"
-        android:layout_marginTop="18dp"
-        android:layout_marginBottom="10dp">
-
-        <ImageButton
-            android:id="@+id/npPrev"
-            android:layout_width="64dp"
-            android:layout_height="64dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@android:drawable/ic_media_previous"
-            app:tint="#FFFFFF"
-            android:contentDescription="Previous" />
-
-        <ImageButton
-            android:id="@+id/npPlayPause"
-            android:layout_width="78dp"
-            android:layout_height="78dp"
-            android:layout_marginHorizontal="24dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@android:drawable/ic_media_play"
-            app:tint="#FFFFFF"
-            android:contentDescription="Play or Pause" />
-
-        <ImageButton
-            android:id="@+id/npNext"
-            android:layout_width="64dp"
-            android:layout_height="64dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@android:drawable/ic_media_next"
-            app:tint="#FFFFFF"
-            android:contentDescription="Next" />
-    </LinearLayout>
-</LinearLayout>
+</FrameLayout>
