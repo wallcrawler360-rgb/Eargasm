@@ -31,7 +31,6 @@ import androidx.media3.exoplayer.ExoPlayer;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.eargasm.CoverAccentExtractor;
-import com.eargasm.R;
 import com.eargasm.ThemePrefs;
 import com.google.android.material.button.MaterialButton;
 import java.io.File;
