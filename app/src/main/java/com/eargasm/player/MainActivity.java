@@ -5,7 +5,6 @@ import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
-import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.net.Uri;
@@ -19,10 +18,9 @@ import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.Player;
@@ -38,6 +36,8 @@ import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
 
+    private static final int REQ_AUDIO = 101;
+
     private ExoPlayer player;
     private RecyclerView trackList;
     private TextView trackCountText, dockTitle, dockArtist;
@@ -47,7 +47,6 @@ public class MainActivity extends AppCompatActivity {
     private ImageView dockCover;
     private View miniDock;
 
-    private ActivityResultLauncher<String> audioPermissionLauncher;
     private final List<TrackItem> allTracks = new ArrayList<>();
     private final List<TrackItem> visibleTracks = new ArrayList<>();
     private TrackAdapter adapter;
@@ -75,13 +74,6 @@ public class MainActivity extends AppCompatActivity {
         dockArtist = findViewById(R.id.dockArtist);
         shuffleButton = findViewById(R.id.shuffleButton);
         playPauseButton = findViewById(R.id.playPauseButton);
-
-        audioPermissionLauncher = registerForActivityResult(
-                new ActivityResultContracts.RequestPermission(),
-                granted -> {
-                    if (granted) loadTracks();
-                    else trackCountText.setText("Allow audio permission");
-                });
 
         trackList.setLayoutManager(new LinearLayoutManager(this));
         adapter = new TrackAdapter(visibleTracks, this::playTrack, this::showTrackOptions);
@@ -126,7 +118,7 @@ public class MainActivity extends AppCompatActivity {
         themeButton.setOnClickListener(v ->
                 new AlertDialog.Builder(this)
                         .setTitle("Theme")
-                        .setMessage("Wallpaper & accent controls will live here once the build is locked in.")
+                        .setMessage("Baseline build is green—we can add wallpaper & accents next.")
                         .setPositiveButton("OK", null)
                         .show());
 
@@ -154,7 +146,18 @@ public class MainActivity extends AppCompatActivity {
         if (ContextCompat.checkSelfPermission(this, perm) == PackageManager.PERMISSION_GRANTED) {
             loadTracks();
         } else {
-            audioPermissionLauncher.launch(perm);
+            ActivityCompat.requestPermissions(this, new String[]{perm}, REQ_AUDIO);
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_AUDIO && grantResults.length > 0
+                && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            loadTracks();
+        } else {
+            trackCountText.setText("Allow audio permission");
         }
     }
 
