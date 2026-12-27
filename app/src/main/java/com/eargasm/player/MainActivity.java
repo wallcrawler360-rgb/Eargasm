@@ -1,7 +1,9 @@
 package com.eargasm.player;
 
+import android.Manifest;
 import android.content.ContentResolver;
 import android.content.ContentUris;
+import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.database.Cursor;
 import android.graphics.Bitmap;
@@ -14,6 +16,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.MediaStore;
 import android.view.View;
+import android.view.Window;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.ImageButton;
@@ -25,6 +28,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.Player;
 import androidx.media3.exoplayer.ExoPlayer;
@@ -54,6 +58,7 @@ public class MainActivity extends AppCompatActivity {
     private ImageView wallpaperView, dockCover;
     private View scrimView, miniDock;
     private ActivityResultLauncher<String> wallpaperPicker;
+    private ActivityResultLauncher<String> audioPermissionLauncher;
     private Bitmap lastLoadedCover;
     private int activeAccent = Color.parseColor("#B91C1C");
 
@@ -79,6 +84,11 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        Window w = getWindow();
+        w.setStatusBarColor(Color.parseColor("#0A0A0D"));
+        w.setNavigationBarColor(Color.parseColor("#0A0A0D"));
+
         setContentView(R.layout.activity_main);
 
         themePrefs = new ThemePrefs(this);
@@ -106,6 +116,16 @@ public class MainActivity extends AppCompatActivity {
                     if (savedPath != null) {
                         themePrefs.setWallpaperPath(savedPath);
                         applyThemeAppearance(lastLoadedCover);
+                    }
+                });
+
+        audioPermissionLauncher = registerForActivityResult(
+                new ActivityResultContracts.RequestPermission(),
+                granted -> {
+                    if (granted) {
+                        loadTracks();
+                    } else {
+                        trackCountText.setText("Allow audio permission to load songs");
                     }
                 });
 
@@ -161,9 +181,21 @@ public class MainActivity extends AppCompatActivity {
             @Override public void onStopTrackingTouch(SeekBar s) { userScrubbing = false; }
         });
 
-        loadTracks();
         applyThemeAppearance(null);
+        ensureAudioPermissionAndLoad();
         uiHandler.post(progressRunnable);
+    }
+
+    private void ensureAudioPermissionAndLoad() {
+        String perm = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                ? Manifest.permission.READ_MEDIA_AUDIO
+                : Manifest.permission.READ_EXTERNAL_STORAGE;
+
+        if (ContextCompat.checkSelfPermission(this, perm) == PackageManager.PERMISSION_GRANTED) {
+            loadTracks();
+        } else {
+            audioPermissionLauncher.launch(perm);
+        }
     }
 
     private void loadTracks() {
